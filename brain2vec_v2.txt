@@ -1,0 +1,14 @@
+Mixture of Experts:
+1) https://www.cs.toronto.edu/~hinton/absps/jjnh91.pdf
+2) https://arxiv.org/pdf/1701.06538#section.3
+3) https://arxiv.org/pdf/2006.16668
+4) https://openreview.net/pdf?id=i0ZM36d2qU
+5) https://arxiv.org/pdf/2407.21770
+6) https://arxiv.org/pdf/2404.02258
+7) https://arxiv.org/pdf/2202.09368
+8) https://arxiv.org/pdf/2111.02358
+
+LoRA adapters for vision:
+9) https://arxiv.org/pdf/2106.09685
+10) https://arxiv.org/pdf/2503.20680
+
