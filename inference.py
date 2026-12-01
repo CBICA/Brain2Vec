@@ -126,14 +126,15 @@ def run_brain2vec_attentive_probing(args: Any) -> None:
         p.requires_grad = False
 
     mrids, features = [], []
-    for _, (img, mrid) in enumerate(dataloader):
-        img = img.to(args.device)
-        img = img.float()
+    with torch.no_grad():
+        for _, (img, mrid) in enumerate(dataloader):
+            img = img.to(args.device)
+            img = img.float()
 
-        with torch.autocast(device_type=args.device):
-            feature, _, _ = model.forward_encoder(img, mask_ratio=0.0)
-            features.append(feature[:, 1:, :].float().cpu().numpy())
-            mrids.extend(mrid)
+            with torch.autocast(device_type=args.device):
+                feature, _, _ = model.forward_encoder(img, mask_ratio=0.0)
+                features.append(feature[:, 1:, :].float().cpu().numpy())
+                mrids.extend(mrid)
 
     mrids = np.array([str(mrid) for mrid in mrids])
     features = np.array(features)
@@ -185,7 +186,8 @@ def run_brain2vec_attentive_probing(args: Any) -> None:
                 .float()
                 .to(args.device)
             )
-            preds.extend(attentive_classifier(x).squeeze(-1).cpu().tolist())
+            with torch.autocast(device_type=args.device):
+                preds.extend(attentive_classifier(x).squeeze(-1).cpu().tolist())
 
     pd.DataFrame({"MRID": mrids, "Prediction": preds}).to_csv(
         "attentive_pooling_preds.csv", index=False
