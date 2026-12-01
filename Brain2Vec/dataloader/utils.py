@@ -5,7 +5,6 @@
 # Licenced under CBICA's non-Commercial Software Agreement:
 # https://www.med.upenn.edu/cbica/software-agreement-non-commercial.html
 
-import os
 from typing import Optional
 
 import torch
@@ -44,20 +43,19 @@ def create_loader(
             loader,
             sampler=sampler,
             batch_size=batch_size,
-            num_workers=os.cpu_count() // 4,  # type: ignore
-            prefetch_factor=2,
-            pin_memory=torch.cuda.is_available(),
-            persistent_workers=True,
+            num_workers=2,
+            prefetch_factor=1,
+            pin_memory=False,
+            persistent_workers=False,
         )
     else:
         dataloader = DataLoader(
             loader,
             batch_size=batch_size,
             shuffle=shuffle,
-            num_workers=os.cpu_count() // 4,  # type: ignore
-            collate_fn=lambda x: torch.utils.data.dataloader.default_collate(x),
-            prefetch_factor=2,
-            pin_memory=torch.cuda.is_available(),
-            persistent_workers=True,
+            num_workers=2,
+            prefetch_factor=1,
+            pin_memory=False,
+            persistent_workers=False,
         )
     return dataloader

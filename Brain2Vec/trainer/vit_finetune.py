@@ -288,6 +288,7 @@ def train(
     patience: int,
     num_classes: Optional[int] = None,
     device: Literal["cuda", "mps", "cpu"] = "cuda",
+    _save_model: bool = False,
     target_dir: str = ".",
     model_name: str = "vit_best.pth",
     verbose: bool = False,
@@ -363,11 +364,12 @@ def train(
         if mode == "regression":
             if test_stats["test_mae"] < best_res:
                 best_res = test_stats["test_mae"]
-                save_model(model_without_ddp, target_dir, model_name)
-                if verbose:
-                    print(
-                        f"[INFO] New best model saved at {target_dir} with test MAE: {best_res:.4f}"
-                    )
+                if _save_model:
+                    save_model(model_without_ddp, target_dir, model_name)
+                    if verbose:
+                        print(
+                            f"[INFO] New best model saved at {target_dir} with test MAE: {best_res:.4f}"
+                        )
             if early_stopper.early_stop(test_stats["test_mae"]):
                 if verbose:
                     print("Early stopping the training!")
@@ -375,11 +377,12 @@ def train(
         else:
             if test_stats["test_acc"] > best_res:
                 best_res = test_stats["test_acc"]
-                save_model(model_without_ddp, target_dir, model_name)
-                if verbose:
-                    print(
-                        f"[INFO] New best model saved at {target_dir} with test accuracy: {best_res:.4f}"
-                    )
+                if _save_model:
+                    save_model(model_without_ddp, target_dir, model_name)
+                    if verbose:
+                        print(
+                            f"[INFO] New best model saved at {target_dir} with test accuracy: {best_res:.4f}"
+                        )
             if early_stopper.early_stop(test_stats["test_acc"]):
                 if verbose:
                     print("Early stopping the training!")
