@@ -154,7 +154,10 @@ def run_brain2vec_attentive_probing(args: Any) -> None:
         loss_fn = torch.nn.L1Loss(reduction="mean")
 
     attentive_classifier = AttentiveClassifier(
-        num_classes=args.num_classes, dim=768
+        num_classes=args.num_classes,
+        dim=768,
+        num_heads=args.num_heads,
+        depth=args.depth,
     ).to(args.device)
     optimizer = torch.optim.AdamW(
         attentive_classifier.parameters(), lr=0.01, weight_decay=0.05, betas=(0.9, 0.95)
@@ -457,6 +460,22 @@ def main() -> None:
         type=str,
         required=True,
         help="Either regression, binary or multiclass",
+    )
+
+    brain2vec_attentive_probing.add_argument(
+        "--depth",
+        type=int,
+        required=False,
+        default=1,
+        help="The depth (n.o. transformer blocks) of the AttentiveClassifier",
+    )
+
+    brain2vec_attentive_probing.add_argument(
+        "--num_heads",
+        type=int,
+        required=False,
+        default=8,
+        help="Number of heads for the AttentiveClassifier",
     )
 
     brain2vec_attentive_probing.add_argument(

@@ -205,7 +205,6 @@ class AttentivePooler(nn.Module):
                         num_heads=num_heads,
                         mlp_ratio=mlp_ratio,
                         qkv_bias=qkv_bias,
-                        qk_scale=False,
                         norm_layer=nn.LayerNorm,
                     )
                     for _ in range(depth - 1)
