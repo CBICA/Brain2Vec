@@ -150,6 +150,7 @@ def run_brain2vec_attentive_probing(args: Any) -> None:
         mrids=mrids,
         features=features,
         batch_size=args.batch_size,
+        stratify=args.stratify,
     )
 
     if args.mode == "binary":
@@ -196,7 +197,15 @@ def run_brain2vec_attentive_probing(args: Any) -> None:
                 .to(args.device)
             )
             with torch.autocast(device_type=args.device):
-                preds.extend(attentive_classifier(x).squeeze(-1).cpu().tolist())
+                logits = attentive_classifier(x)
+            logits = logits.float()
+            if args.mode == "binary":
+                y_pred = (torch.sigmoid(logits) > 0.5).long()
+            elif args.mode == "multiclass":
+                y_pred = logits.argmax(dim=-1)
+            else:
+                y_pred = logits.squeeze(-1)
+            preds.extend(y_pred.cpu().tolist())
 
     pd.DataFrame({"MRID": mrids, "Prediction": preds}).to_csv(
         "attentive_pooling_preds.csv", index=False
@@ -504,6 +513,12 @@ def main() -> None:
         "--shuffle",
         action="store_true",
         help="Shuffles the MRIDs before splitting into sets",
+    )
+
+    brain2vec_attentive_probing.add_argument(
+        "--stratify",
+        action="store_true",
+        help="If mode=binary/multiclass use the labels to stratify data into train/test",
     )
 
     brain2vec_attentive_probing.add_argument(

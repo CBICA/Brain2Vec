@@ -246,6 +246,7 @@ def create_attentive_classifier_dataloaders(
     mrids: np.ndarray,
     features: np.ndarray,
     batch_size: int,
+    stratify: bool = False,
 ) -> Tuple[DataLoader, DataLoader]:
     label_dict = pd.read_csv(label_dict_csv)
     label_dict = label_dict.drop_duplicates("MRID", keep="first")
@@ -255,7 +256,11 @@ def create_attentive_classifier_dataloaders(
     mrids = mrids[keep]
     targets = labels.loc[mrids].to_numpy(dtype=np.float32)
     X_train, X_test, y_train, y_test = train_test_split(
-        features, targets, test_size=0.2, random_state=42
+        features,
+        targets,
+        test_size=0.2,
+        random_state=42,
+        stratify=labels if stratify else None,
     )
 
     train_loader = AttentivePoolerLoader(X_train, y_train)
