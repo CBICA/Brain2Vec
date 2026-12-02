@@ -135,9 +135,15 @@ def run_brain2vec_attentive_probing(args: Any) -> None:
                 feature, _, _ = model.forward_encoder(img, mask_ratio=0.0)
                 features.append(feature[:, 1:, :].float().cpu().numpy())
                 mrids.extend(mrid)
-
+    
     mrids = np.array([str(mrid) for mrid in mrids])
     features = np.array(features)
+    if args.shuffle:
+        shuffled_indices = np.arange(mrids.shape[0])
+        np.random.shuffle(shuffled_indices)
+        mrids = mrids[shuffled_indices]
+        features = features[shuffled_indices]
+
     train_dataloader, eval_dataloader = create_attentive_classifier_dataloaders(
         label_dict_csv=args.label_dict,
         target=args.target,
@@ -492,6 +498,12 @@ def main() -> None:
         required=False,
         default=20,
         help="Total number of epochs that the AttentiveClassifier will be trained for",
+    )
+
+    brain2vec_attentive_probing.add_argument(
+        "--shuffle",
+        action="store_true",
+        help="Shuffles the MRIDs before splitting into sets",
     )
 
     brain2vec_attentive_probing.add_argument(
