@@ -139,7 +139,7 @@ def run_brain2vec_attentive_probing(args: Any) -> None:
     mrids = np.array([str(mrid) for mrid in mrids])
     features = np.array(features)
     if args.shuffle:
-        shuffled_indices = np.arange(mrids.shape[0])
+        shuffled_indices = np.arange(len(mrids))
         np.random.shuffle(shuffled_indices)
         mrids = mrids[shuffled_indices]
         features = features[shuffled_indices]
