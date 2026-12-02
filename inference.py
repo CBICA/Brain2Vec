@@ -135,7 +135,7 @@ def run_brain2vec_attentive_probing(args: Any) -> None:
                 feature, _, _ = model.forward_encoder(img, mask_ratio=0.0)
                 features.append(feature[:, 1:, :].float().cpu().numpy())
                 mrids.extend(mrid)
-    
+
     mrids = np.array([str(mrid) for mrid in mrids])
     features = np.array(features)
     if args.shuffle:
