@@ -494,6 +494,22 @@ def main() -> None:
     )
 
     brain2vec_attentive_probing.add_argument(
+        "--attn_drop",
+        type=float,
+        required=False,
+        default=0.0,
+        help="Attention dropout to be applied.",
+    )
+
+    brain2vec_attentive_probing.add_argument(
+        "--proj_drop",
+        type=float,
+        required=False,
+        default=0.0,
+        help="Projection dropout to be applied.",
+    )
+
+    brain2vec_attentive_probing.add_argument(
         "--batch_size",
         type=int,
         required=False,

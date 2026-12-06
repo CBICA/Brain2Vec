@@ -187,13 +187,19 @@ class AttentivePooler(nn.Module):
         depth: int = 1,
         init_std: float = 0.02,
         qkv_bias: bool = True,
+        attn_drop: float = 0.0,
+        proj_drop: float = 0.0,
     ) -> None:
         super().__init__()
         self.D_i = dim
         self.M = num_heads
         self.query = nn.Parameter(torch.zeros(1, num_queries, self.D_i))
         self.cross_att_block = MultiHeadCrossAttention(
-            dim=dim, num_heads=num_heads, qkv_bias=qkv_bias
+            dim=dim,
+            num_heads=num_heads,
+            qkv_bias=qkv_bias,
+            attn_drop=attn_drop,
+            proj_drop=proj_drop,
         )
 
         self.blocks = None
@@ -250,6 +256,8 @@ class AttentiveClassifier(nn.Module):
         depth: int = 1,
         init_std: float = 0.02,
         qkv_bias: bool = True,
+        attn_drop: float = 0.0,
+        proj_drop: float = 0.0,
     ) -> None:
         super().__init__()
         self.pooler = AttentivePooler(
@@ -260,6 +268,8 @@ class AttentiveClassifier(nn.Module):
             depth=depth,
             init_std=init_std,
             qkv_bias=qkv_bias,
+            attn_drop=attn_drop,
+            proj_drop=proj_drop,
         )
         self.classifier = nn.Linear(dim, num_classes, bias=True)
 
