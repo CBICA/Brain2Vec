@@ -36,23 +36,12 @@ convergence speed on downstream deep learning tasks
 
 ## Using Brain2Vec as a feature extractor
 
-We proved that using Brain2Vec embeddings we get superior or on-par classification
+Using Brain2Vec embeddings we get superior or on-par classification
 performance across multiple disease groups as well as better accuracy than
 NeuroJEPA and DLMUSE ROI's for brain age regression.
 
 ![dx-classification-results](assets/dx_classification_results.png)
 ![ba-regression-results](assets/ba_regression_results.png)
-
-We also proved that foundation models focus on limited but important set of brain
-regions. Manipulating a subset of important latent features produces monotonic,
-region-specific effects on the reconstructed anatomy.
-
-![cross-region-correlation](assets/region_profile_lines.png)
-
-* Brain2Vec implementation follows the code of [Masked Autoencoders](https://github.com/facebookresearch/mae) from Meta.
-
-* Vision Transformers implementation follows the code of [timm](https://github.com/huggingface/pytorch-image-models) from huggingface.
-
 
 ## Pre-processing
 Before using any of our models locally, make sure that the input is
@@ -69,8 +58,7 @@ achieve comparable results.
   flirt -in {s3_masked NiChart_DLMUSE output} -ref registration/img_template.nii.gz -out ...
   ```
 
-You can use Brain2Vec for both feature extraction and disease/risk-factor classification or brain age prediction
-on [NiChart](https://cloud.neuroimagingchart.com) by simply dragging and dropping your NIfTI files, **we perform pre-processing for you, also no GPU or installation required**.
+You can use Brain2Vec on [NiChart](https://cloud.neuroimagingchart.com) by simply dragging and dropping your NIfTI files, **we perform pre-processing for you, also no GPU or installation required**.
 
 ## Installation
 You can install Brain2Vec locally using pip
@@ -81,7 +69,7 @@ pip install -e .
 ## Brain2Vec pre-training
 
 We trained with two A100 GPUs for 500 epochs with a patience of 20 epochs. For
-more training details please read the Brain2Vec paper.
+more training details please read the paper.
 Using our code, you can parallelize your training on SLURM cluster environments.
 Other environments are supported but not tested, so bugs may appear.
 
@@ -118,7 +106,7 @@ The only thing you need is a csv with MRID and target columns.
 srun Brain2Vec vit_finetune --img_size 128 \
                          --mode binary \
                          --model vit_base \
-                         --label_dict "csv with MRID and target columns" \
+                         --label_dict "path to a CSV with MRID and target columns" \
                          --target "target column" \
                          --pretrain "brain2vec.safetensors (model name from our
                          hugging face)" \
@@ -140,8 +128,7 @@ srun Brain2Vec vit_finetune --img_size 128 \
 
 ## Inference
 
-One way of using Brain2Vec is for feature extraction. We can use the
-Brain2Vec frozen encoder to produce 768-dimensional embeddings from T1 scans.
+You can use the Brain2Vec frozen encoder to produce 768-dimensional embeddings from T1 scans.
 This compact numerical representation serves as input for lightweight downstream
 classifiers, such as SVM or MLP models.
 
@@ -163,6 +150,24 @@ python inference.py vit_inference --model vit_base \
                                 --device cuda
 ```
 
+![New](https://shields.io)
+We also provide code to perform attentive probing, which requires fine-tuning
+for some epochs, but yields better results. Attentive probing is a labeled
+fine-tuning task and requires a CSV with MRID and target columns.
+```bash
+python inference.py attentive_probing --model brain2vec_base \
+        --img_size 128 \
+        --in_dir "path to directory with nifti scans" \
+        --label_dict "path to a CSV with MRID and target columns" \
+        --target "target column" \
+        --mode "either regression, binary or multiclass" \
+        --batch_size "fine-tuning batch size" \
+        --epochs "number of epochs to fine-tune for" \
+        --num_classes 1 \
+        --stratify \
+        --device cuda
+```
+
 ## Use Brain2Vec embeddings for downstream tasks
 
 We provide a simple pipeline that enable users to train their own ML models
@@ -173,7 +178,7 @@ python train_svm.py dx_classification --cn_embeddings "path to your CN embedding
                                       --dx_embeddings "path to your DX embeddings (.json)"
 
 python train_svm.py ba_regression --embeddings "path to your embeddings (.json)" \
-                                  --label_dict "path to a CSV that contains MRID and Age columns"
+                                  --label_dict "path to a CSV with MRID and Age columns"
 ```
 
 ## Citation
