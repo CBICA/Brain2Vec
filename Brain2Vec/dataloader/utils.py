@@ -45,8 +45,6 @@ def create_loader(
             batch_size=batch_size,
             num_workers=2,
             prefetch_factor=1,
-            pin_memory=False,
-            persistent_workers=False,
         )
     else:
         dataloader = DataLoader(
@@ -55,7 +53,5 @@ def create_loader(
             shuffle=shuffle,
             num_workers=2,
             prefetch_factor=1,
-            pin_memory=False,
-            persistent_workers=False,
         )
     return dataloader

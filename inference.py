@@ -19,12 +19,13 @@ from Brain2Vec.dataloader.loader import (
     NiftiLoader,
     create_attentive_classifier_dataloaders,
 )
+from Brain2Vec.models.attentive_pooler import AttentiveClassifier
 from Brain2Vec.models.brain2vec import (
     brain2vec_base_patch8_dec512d8b,
     brain2vec_huge_patch8_dec512d8b,
     brain2vec_large_patch8_dec512d8b,
 )
-from Brain2Vec.models.utils import AttentiveClassifier, load_brain2vec
+from Brain2Vec.models.utils import load_brain2vec
 from Brain2Vec.models.vit import vit_base_patch8, vit_huge_patch8, vit_large_patch8
 from Brain2Vec.trainer.utils import load_weights
 from Brain2Vec.trainer.vit_finetune import train as attentive_pooling_trainer
@@ -167,7 +168,10 @@ def run_brain2vec_attentive_probing(args: Any) -> None:
         depth=args.depth,
     ).to(args.device)
     optimizer = torch.optim.AdamW(
-        attentive_classifier.parameters(), lr=0.01, weight_decay=0.05, betas=(0.9, 0.95)
+        attentive_classifier.parameters(),
+        lr=args.lr,
+        weight_decay=args.weight_decay,
+        betas=(0.9, 0.95),
     )
     attentive_pooling_trainer(
         model=attentive_classifier,
@@ -238,7 +242,7 @@ def run_vit_inference(args: Any) -> None:
 
     model.eval()
 
-    y_preds = []
+    y_preds, all_mrids = [], []
     out_features = []
 
     for _, (imgs, mrids) in enumerate(dataloader):
@@ -262,14 +266,16 @@ def run_vit_inference(args: Any) -> None:
         y_pred = y_pred.cpu().numpy()
         if isinstance(mrids, (list, tuple)):
             for mrid, pred in zip(mrids, y_pred):
-                y_preds.append((mrid, pred))
+                y_preds.append(pred)
+                all_mrids.append(mrid)
         else:
-            y_preds.append((mrids, y_pred))
+            y_preds.append(y_pred)
+            all_mrids.append(mrids)
 
     inference_res = pd.DataFrame(
         {
-            "MRID": [y_pred[0] for y_pred in y_preds],
-            "Prediction": [y_pred[1] for y_pred in y_preds],
+            "MRID": all_mrids,
+            "Prediction": y_preds,
         }
     )
 
@@ -515,6 +521,22 @@ def main() -> None:
         required=False,
         default=8,
         help="Training batch size for the AttentiveClassifier. Value depends on dataset's size",
+    )
+
+    brain2vec_attentive_probing.add_argument(
+        "--lr",
+        type=float,
+        required=False,
+        default=0.01,
+        help="Initial learning rate for attentive probing",
+    )
+
+    brain2vec_attentive_probing.add_argument(
+        "--weight_decay",
+        type=float,
+        required=False,
+        default=0.05,
+        help="L2 regularization for attentive probing",
     )
 
     brain2vec_attentive_probing.add_argument(
