@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 import torch
 from torch.utils.data import DataLoader
+from tqdm import tqdm
 
 from Brain2Vec.dataloader.loader import (
     NiftiLoader,
@@ -57,7 +58,9 @@ def test_dataloader(in_dir: str) -> DataLoader:
         single_loader,
         batch_size=1,
         shuffle=False,
-        num_workers=os.cpu_count() // 2,  # type: ignore
+        num_workers=4,
+        prefetch_factor=2,
+        pin_memory=False,
     )
 
     return dataloader
@@ -87,15 +90,15 @@ def run_brain2vec_inference(args: Any) -> None:
     model.eval()
 
     out_features = {}
-    for _, (imgs, mrids) in enumerate(dataloader):
+    for imgs, mrids in tqdm(dataloader):
         imgs = imgs.to(args.device)
         imgs = imgs.float()
 
         with torch.autocast(device_type=args.device):
             features, _, _ = model.forward_encoder(imgs, mask_ratio=0.0)
-            features = features[:, 0, :].float()
-            for i in range(len(mrids)):
-                out_features[mrids[i]] = features[i].cpu().numpy()
+        features = features[:, 0, :].float()
+        for i in range(len(mrids)):
+            out_features[mrids[i]] = features[i].cpu().tolist()
 
     with open(args.out_json, "w") as f:
         json.dump(out_features, f)
@@ -128,17 +131,16 @@ def run_brain2vec_attentive_probing(args: Any) -> None:
 
     mrids, features = [], []
     with torch.no_grad():
-        for _, (img, mrid) in enumerate(dataloader):
+        for img, mrid in tqdm(dataloader):
             img = img.to(args.device)
             img = img.float()
 
             with torch.autocast(device_type=args.device):
                 feature, _, _ = model.forward_encoder(img, mask_ratio=0.0)
-                features.append(feature[:, 1:, :].float().cpu().numpy())
-                mrids.extend(mrid)
-
-    mrids = np.array([str(mrid) for mrid in mrids])
+            features.extend(feature[:, 1:, :].float().cpu().numpy())
+            mrids.extend([str(m) for m in mrid])
     features = np.array(features)
+    mrids = np.array(mrids)
     if args.shuffle:
         shuffled_indices = np.arange(len(mrids))
         np.random.shuffle(shuffled_indices)
@@ -245,7 +247,7 @@ def run_vit_inference(args: Any) -> None:
     y_preds, all_mrids = [], []
     out_features = []
 
-    for _, (imgs, mrids) in enumerate(dataloader):
+    for imgs, mrids in tqdm(dataloader):
         imgs = imgs.to(args.device)
         imgs = imgs.float()
 
@@ -253,7 +255,7 @@ def run_vit_inference(args: Any) -> None:
             if args.out_json:
                 _features = model.forward_features(imgs)
                 _features = _features[:, 0, :].float()
-                _features = _features.cpu().numpy()
+                _features = _features.cpu().tolist()
                 out_features.extend(_features)
             y_pred = model(imgs)
 
@@ -263,7 +265,7 @@ def run_vit_inference(args: Any) -> None:
             _, y_pred = y_pred.topk(1)
             y_pred = y_pred.squeeze(dim=-1)
 
-        y_pred = y_pred.cpu().numpy()
+        y_pred = y_pred.cpu().tolist()
         if isinstance(mrids, (list, tuple)):
             for mrid, pred in zip(mrids, y_pred):
                 y_preds.append(pred)

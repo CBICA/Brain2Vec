@@ -1,7 +1,8 @@
 import torch
-from torch import nn
-import nn.functional as F
+import torch.nn.functional as F
 from timm.models.vision_transformer import Block
+from torch import nn
+
 
 class MultiHeadCrossAttention(nn.Module):
     def __init__(

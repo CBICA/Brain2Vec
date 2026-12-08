@@ -43,15 +43,17 @@ def create_loader(
             loader,
             sampler=sampler,
             batch_size=batch_size,
-            num_workers=2,
-            prefetch_factor=1,
+            num_workers=4,
+            prefetch_factor=2,
+            pin_memory=False,
         )
     else:
         dataloader = DataLoader(
             loader,
             batch_size=batch_size,
             shuffle=shuffle,
-            num_workers=2,
-            prefetch_factor=1,
+            num_workers=4,
+            prefetch_factor=2,
+            pin_memory=False,
         )
     return dataloader
