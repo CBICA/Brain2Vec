@@ -8,13 +8,14 @@
 import os
 import random
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Tuple
 
 import numpy as np
 import pandas as pd
 import torch
 import torchio as tio
-from torch.utils.data import Dataset
+from sklearn.model_selection import train_test_split
+from torch.utils.data import DataLoader, Dataset
 from typing_extensions import Literal
 
 from Brain2Vec.dataloader.utils import create_loader
@@ -86,7 +87,7 @@ class NiftiLoader(Dataset):
             if img_name.endswith(".nii.gz"):
                 image_path = self.in_dir / img_name
                 self.images.append(image_path)
-                self.mrids.append(img_name)
+                self.mrids.append(img_name[:-7])
 
     def _fetch_labels(self) -> None:
         for img in self.images:
@@ -124,6 +125,21 @@ class NiftiLoader(Dataset):
             return img_tensor, torch.tensor(label, dtype=torch.float32)
         else:
             return img_tensor, mrid
+
+
+class AttentivePoolerLoader(Dataset):
+    def __init__(self, embeddings: list, targets: list) -> None:
+        assert len(embeddings) == len(
+            targets
+        ), "Embeddings and targets have different sizes"
+        self.embeddings = embeddings
+        self.targets = targets
+
+    def __len__(self) -> int:
+        return len(self.embeddings)
+
+    def __getitem__(self, idx: int) -> Any:
+        return self.embeddings[idx], self.targets[idx]
 
 
 def create_dataloaders(
@@ -222,3 +238,40 @@ def create_dataloaders(
     )
 
     return train_dataloader, test_dataloader, eval_dataloader
+
+
+def create_attentive_classifier_dataloaders(
+    label_dict_csv: str,
+    target: str,
+    mrids: np.ndarray,
+    features: np.ndarray,
+    batch_size: int,
+    stratify: bool = False,
+) -> Tuple[DataLoader, DataLoader]:
+    label_dict = pd.read_csv(label_dict_csv)
+    label_dict = label_dict.drop_duplicates("MRID", keep="first")
+    labels = label_dict.set_index("MRID")[target]
+    keep = [i for i, m in enumerate(mrids) if m in labels.index]
+    features = features[keep]
+    mrids = mrids[keep]
+    targets = labels.loc[mrids].to_numpy(dtype=np.float32)
+    X_train, X_test, y_train, y_test = train_test_split(
+        features,
+        targets,
+        test_size=0.2,
+        random_state=42,
+        stratify=labels if stratify else None,
+    )
+
+    train_loader = AttentivePoolerLoader(X_train, y_train)
+    train_dataloader = DataLoader(
+        train_loader,
+        batch_size=batch_size,
+    )
+    test_loader = AttentivePoolerLoader(X_test, y_test)
+    test_dataloader = DataLoader(
+        test_loader,
+        batch_size=batch_size,
+    )
+
+    return train_dataloader, test_dataloader
