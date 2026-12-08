@@ -151,7 +151,8 @@ python inference.py vit_inference --model vit_base \
 ```
 
 > [!NOTE]
-> **New:** Attentive probing!
+> **New:** Attentive probing!  
+
 We also provide code to perform attentive probing, which requires fine-tuning
 for some epochs, but yields better results. Attentive probing is a labeled
 fine-tuning task and requires a CSV with MRID and target columns.
