@@ -20,7 +20,7 @@ from Brain2Vec.dataloader.loader import (
     NiftiLoader,
     create_attentive_classifier_dataloaders,
 )
-from Brain2Vec.models.attentive_pooler import AttentiveClassifier, ep_classifier
+from Brain2Vec.models.attentive_pooler import AttentiveClassifier, EPClassifier
 from Brain2Vec.models.brain2vec import (
     brain2vec_base_patch8_dec512d8b,
     brain2vec_huge_patch8_dec512d8b,
@@ -164,7 +164,7 @@ def run_brain2vec_attentive_probing(args: Any) -> None:
         loss_fn = torch.nn.L1Loss(reduction="mean")
 
     if args.probing_type == "ep":
-        attentive_classifier = ep_classifier(
+        attentive_classifier = EPClassifier(
             dim=768,
             num_queries=args.num_queries,
             num_classes=args.num_classes,

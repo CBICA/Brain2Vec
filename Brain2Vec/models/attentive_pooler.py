@@ -184,7 +184,7 @@ class AttentiveClassifier(nn.Module):
         return x
 
 
-class ep_classifier(nn.Module):
+class EPClassifier(nn.Module):
     def __init__(
         self,
         dim: int,
