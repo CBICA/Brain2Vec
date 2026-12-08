@@ -1,3 +1,18 @@
+# Copyright 2026 CBICA
+#
+# Author: Spiros Maggioros
+#
+# References:
+#   Attention, Please! Revisiting Attentive Probing Through the Lens of Efficiency:
+#   https://github.com/billpsomas/efficient-probing
+#   facebookresearch: https://github.com/facebookresearch/vjepa2
+#
+# Licenced under CBICA's non-Commercial Software Agreement:
+# https://www.med.upenn.edu/cbica/software-agreement-non-commercial.html
+
+
+from typing import Optional
+
 import torch
 import torch.nn.functional as F
 from timm.models.vision_transformer import Block
@@ -166,4 +181,61 @@ class AttentiveClassifier(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         x = self.pooler(x).squeeze(1)
         x = self.classifier(x)
+        return x
+
+
+class ep_classifier(nn.Module):
+    def __init__(
+        self,
+        dim: int,
+        num_classes: int,
+        num_heads: int = 1,
+        qkv_bias: bool = False,
+        qk_scale: Optional[float] = None,
+        num_queries: int = 32,
+        d_out: int = 1,
+        attn_drop: float = 0.0,
+        proj_drop: float = 0.0,
+    ) -> None:
+        super().__init__()
+        self.num_heads = num_heads
+        head_dim = dim // num_heads
+        self.scale = qk_scale or head_dim**-0.5
+        self.d_out = d_out
+        self.num_queries = num_queries
+
+        self.v = nn.Linear(dim, dim // d_out, bias=qkv_bias)
+        self.attn_drop = nn.Dropout(attn_drop)
+        self.cls_token = nn.Parameter(torch.randn(1, num_queries, dim) * 0.02)
+        self.proj_drop = nn.Dropout(proj_drop)
+        self.classifier = nn.Linear(dim // d_out, num_classes, bias=True)
+
+    def forward(
+        self, x: torch.Tensor, _cls: Optional[torch.Tensor] = None
+    ) -> torch.Tensor:
+        B, N, C = x.shape
+        C_prime = C // self.d_out
+
+        if _cls is not None:
+            cls_token = _cls
+        else:
+            cls_token = self.cls_token.expand(B, -1, -1)
+
+        q = cls_token.reshape(
+            B, self.num_queries, self.num_heads, C // self.num_heads
+        ).permute(0, 2, 1, 3)
+        k = x.reshape(B, N, self.num_heads, C // self.num_heads).permute(0, 2, 1, 3)
+        q = q * self.scale
+        v = (
+            self.v(x)
+            .reshape(B, N, self.num_queries, C // (self.d_out * self.num_queries))
+            .permute(0, 2, 1, 3)
+        )
+
+        attn = q @ k.transpose(-2, -1)
+        attn = self.attn_drop(attn.softmax(dim=-1))
+        x_cls = torch.matmul(attn.squeeze(1).unsqueeze(2), v)
+        x_cls = x_cls.view(B, C_prime)
+        x = self.classifier(self.proj_drop(x_cls))
+
         return x
