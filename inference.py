@@ -163,7 +163,7 @@ def run_brain2vec_attentive_probing(args: Any) -> None:
     else:
         loss_fn = torch.nn.L1Loss(reduction="mean")
 
-    if args.probing_type == "ep":
+    if args.probing_type == "EP":
         attentive_classifier = EPClassifier(
             dim=768,
             num_queries=args.num_queries,
@@ -470,7 +470,7 @@ def main() -> None:
         type=str,
         required=False,
         default="classic",
-        help="Probing type. Either classic or ep to follow: https://arxiv.org/pdf/2506.10178",
+        help="Probing type. Either classic or EP to follow: https://arxiv.org/pdf/2506.10178",
     )
 
     brain2vec_attentive_probing.add_argument(
